@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>Env-Marker 設定</title>
+  <style>
+    :root {
+      --bg: #0a0a0b;
+      --surface: #111113;
+      --surface-2: #18181b;
+      --border: #27272a;
+      --border-hover: #3f3f46;
+      --text: #fafafa;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --accent-subtle: rgba(99, 102, 241, 0.1);
+      --danger: #ef4444;
+      --danger-hover: #f87171;
+      --danger-subtle: rgba(239, 68, 68, 0.1);
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    .page-header {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      padding: 24px 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .page-header-inner {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .page-title-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .page-title-group .logo {
+      width: 36px;
+      height: 36px;
+      background: #16161a;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .page-title-group h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .page-title-group .version {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 500;
+      margin-left: -4px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* ── Per-rule save button ── */
+    button.save {
+      background: #22c55e;
+      color: #fff;
+      border-color: transparent;
+      padding: 4px 10px;
+      font-size: 11px;
+    }
+
+    button.save:hover {
+      background: #16a34a;
+    }
+
+    button.save .unsaved-dot {
+      display: none;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #facc15;
+      flex-shrink: 0;
+    }
+
+    button.save.has-changes .unsaved-dot {
+      display: block;
+    }
+
+    /* ── Buttons ── */
+    button {
+      padding: 8px 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:hover {
+      background: var(--border);
+      color: var(--text);
+      border-color: var(--border-hover);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    button.danger-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+      padding: 4px 10px;
+      font-size: 11px;
+    }
+
+    button.danger-ghost:hover {
+      background: var(--danger-subtle);
+      color: var(--danger);
+      border-color: transparent;
+    }
+
+    button svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    /* ── Main Content ── */
+    .main {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 28px 32px 80px;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .toolbar .rule-count {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .toolbar .rule-count strong {
+      color: var(--text-secondary);
+    }
+
+    /* ── Rule Card ── */
+    .rule-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 6px;
+      overflow: hidden;
+      transition: border-color 0.2s, opacity 0.15s, transform 0.15s;
+    }
+
+    .rule-card:hover {
+      border-color: var(--border-hover);
+    }
+
+    .rule-card.dragging {
+      opacity: 0.4;
+    }
+
+    .rule-card.drag-over {
+      border-color: var(--accent);
+      box-shadow: 0 -2px 0 0 var(--accent);
+    }
+
+    .rule-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .rule-header:hover {
+      background: #1e1e22;
+    }
+
+    .rule-header .rule-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .rule-header .drag-handle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      cursor: grab;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      opacity: 0.4;
+      transition: opacity 0.15s;
+    }
+
+    .rule-header:hover .drag-handle {
+      opacity: 1;
+    }
+
+    .rule-header .drag-handle:active {
+      cursor: grabbing;
+    }
+
+    .rule-header .drag-handle svg {
+      pointer-events: none;
+    }
+
+    .rule-header .rule-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .rule-header .chevron {
+      width: 14px;
+      height: 14px;
+      color: var(--text-muted);
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .rule-card.collapsed .rule-header .chevron {
+      transform: rotate(-90deg);
+    }
+
+    .rule-card.collapsed .rule-header {
+      border-bottom-color: transparent;
+    }
+
+    .rule-header .rule-index {
+      font-size: 10px;
+      color: var(--text-muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .rule-header .rule-name {
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .rule-header .match-badge {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--accent-subtle);
+      color: var(--accent-hover);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+    }
+
+    .rule-header .rule-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .rule-body {
+      padding: 20px;
+      overflow: hidden;
+      transition: max-height 0.25s ease, padding 0.25s ease, opacity 0.2s ease;
+      max-height: 600px;
+      opacity: 1;
+    }
+
+    .rule-card.collapsed .rule-body {
+      max-height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      opacity: 0;
+    }
+
+    .rule-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .rule-grid .full-width {
+      grid-column: 1 / -1;
+    }
+
+    /* ── Form Fields ── */
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      color: var(--text);
+      background: var(--bg);
+      transition: border-color 0.15s, box-shadow 0.15s;
+      font-family: inherit;
+    }
+
+    input::placeholder {
+      color: var(--text-muted);
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-subtle);
+    }
+
+    select {
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%2371717a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 32px;
+    }
+
+    select option {
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    input[type="color"] {
+      height: 40px;
+      padding: 4px;
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* ── Color presets ── */
+    .color-presets {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .color-swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.1s;
+      padding: 0;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .color-swatch:hover {
+      transform: scale(1.15);
+      border-color: var(--text-muted);
+      background: inherit;
+    }
+
+    .color-swatch.active {
+      border-color: var(--accent-hover);
+      box-shadow: 0 0 0 2px var(--accent-subtle);
+    }
+
+    /* ── Auto text color indicator ── */
+    .auto-text-color {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      height: 40px;
+      padding: 0 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .auto-text-color .color-chip {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .auto-text-color code {
+      font-family: "SF Mono", "Fira Code", monospace;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* ── Color & Style rows ── */
+    .color-row, .style-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .color-row > .field,
+    .style-row > .field {
+      flex: 1;
+    }
+
+    /* ── Preview ── */
+    .preview-bar {
+      display: inline-block;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+    }
+
+    /* ── Settings Section ── */
+    .settings-section {
+      margin-top: 40px;
+      border-top: 1px solid var(--border);
+      padding-top: 28px;
+    }
+
+    .settings-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      margin-bottom: 0;
+    }
+
+    .settings-header .settings-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .settings-header .settings-title svg {
+      width: 16px;
+      height: 16px;
+      color: var(--text-muted);
+    }
+
+    .settings-header .chevron {
+      width: 16px;
+      height: 16px;
+      color: var(--text-muted);
+      transition: transform 0.2s ease;
+    }
+
+    .settings-section.collapsed .settings-header .chevron {
+      transform: rotate(-90deg);
+    }
+
+    .settings-body {
+      margin-top: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      overflow: hidden;
+      transition: max-height 0.25s ease, padding 0.25s ease, opacity 0.2s ease, margin-top 0.25s ease;
+      max-height: 400px;
+      opacity: 1;
+    }
+
+    .settings-section.collapsed .settings-body {
+      max-height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      margin-top: 0;
+      opacity: 0;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .settings-grid .full-width {
+      grid-column: 1 / -1;
+    }
+
+    .settings-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ── Empty State ── */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-state .empty-icon {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 16px;
+      background: var(--surface-2);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .empty-state p {
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .empty-state .hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.25s, transform 0.25s;
+      z-index: 10000;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .import-input { display: none; }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      .page-header-inner, .main { padding-left: 16px; padding-right: 16px; }
+      .rule-grid { grid-template-columns: 1fr; }
+      .color-row, .style-row { flex-direction: column; }
+      .page-header-inner { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="page-header">
+    <div class="page-header-inner">
+      <div class="page-title-group">
+        <div class="logo">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+            <line x1="4" y1="7" x2="17" y2="7" stroke="#818cf8" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="4" y1="11" x2="13" y2="11" stroke="#a78bfa" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="4" y1="15" x2="15" y2="15" stroke="#c084fc" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="18" cy="5" r="2" fill="#34d399"/>
+          </svg>
+        </div>
+        <h1>Env-Marker</h1>
+        <span class="version">v1.0.0</span>
+      </div>
+      <div class="header-actions">
+        <button id="btn-import">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M2 10v3a1 1 0 001 1h10a1 1 0 001-1v-3M8 2v8m0 0l-3-3m3 3l3-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          インポート
+        </button>
+        <button id="btn-export">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M2 10v3a1 1 0 001 1h10a1 1 0 001-1v-3M8 10V2m0 0L5 5m3-3l3 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          エクスポート
+        </button>
+        <input type="file" accept=".json" class="import-input" id="file-import">
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="toolbar">
+      <div class="rule-count" id="rule-count"></div>
+      <button class="primary" id="btn-add">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        ルール追加
+      </button>
+    </div>
+
+    <div id="rules-container"></div>
+
+    <div class="settings-section collapsed" id="settings-section">
+      <div class="settings-header" id="settings-toggle">
+        <div class="settings-title">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M6.5 1.5h3l.4 1.8.9.4 1.6-.8 2.1 2.1-.8 1.6.4.9 1.8.4v3l-1.8.4-.4.9.8 1.6-2.1 2.1-1.6-.8-.9.4-.4 1.8h-3l-.4-1.8-.9-.4-1.6.8-2.1-2.1.8-1.6-.4-.9L1.5 9.5v-3l1.8-.4.4-.9-.8-1.6 2.1-2.1 1.6.8.9-.4.4-1.8z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.2"/></svg>
+          詳細設定
+        </div>
+        <svg class="chevron" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="settings-body">
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:16px;">新規ルール作成時に適用されるデフォルト値を変更できます。</p>
+        <div class="settings-grid">
+          <div class="field">
+            <label>背景色</label>
+            <input type="color" id="default-bgColor" value="#ef4444">
+          </div>
+          <div class="field">
+            <label>文字サイズ (px)</label>
+            <input type="number" id="default-fontSize" value="30" min="8" max="48">
+          </div>
+          <div class="field">
+            <label>透過率 (0.1〜1.0)</label>
+            <input type="number" id="default-opacity" value="0.8" min="0.1" max="1.0" step="0.05">
+          </div>
+          <div class="field">
+            <label>余白 (px)</label>
+            <input type="number" id="default-padding" value="20" min="0" max="40">
+          </div>
+          <div class="field">
+            <label>マッチタイプ</label>
+            <select id="default-matchType">
+              <option value="URL_DOMAIN" selected>ドメイン一致</option>
+              <option value="URL_PREFIX">前方一致</option>
+              <option value="URL_CONTAINS">部分一致</option>
+              <option value="URL_REGEX">正規表現</option>
+              <option value="AWS_ACCOUNT">AWSアカウントID</option>
+            </select>
+          </div>
+        </div>
+        <div class="settings-actions">
+          <button class="save" id="btn-save-defaults">
+            <svg viewBox="0 0 16 16" fill="none"><path d="M12.7 3.3l-6.4 6.4L3.3 6.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            デフォルト値を保存
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="options.js"></script>
+</body>
+</html>
