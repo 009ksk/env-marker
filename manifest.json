@@ -3,7 +3,7 @@
   "name": "Env-Marker",
   "version": "1.0.0",
   "description": "ブラウザ上で実行環境を判別するためのフローティング環境ラベル表示拡張機能",
-  "permissions": ["storage", "activeTab", "tabs"],
+  "permissions": ["storage", "activeTab", "tabs", "scripting"],
   "options_page": "src/options.html",
   "action": {
     "default_popup": "src/popup.html",

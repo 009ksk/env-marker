@@ -118,6 +118,42 @@
       text-align: center;
       padding: 12px 0;
     }
+
+    .aws-info {
+      margin-top: 12px;
+      padding: 10px;
+      background: #1a1a2e;
+      border: 1px solid #27272a;
+      border-radius: 8px;
+      font-size: 11px;
+      color: #a1a1aa;
+      display: none;
+    }
+
+    .aws-info .aws-info-title {
+      font-weight: 600;
+      color: #818cf8;
+      margin-bottom: 6px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .aws-info .aws-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 2px 0;
+    }
+
+    .aws-info .aws-row .aws-val {
+      color: #e4e4e7;
+      font-family: "SF Mono", monospace;
+      font-size: 10px;
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   </style>
 </head>
 <body>
@@ -148,6 +184,12 @@
   </div>
 
   <div class="active-rules" id="active-rules"></div>
+
+  <div class="aws-info" id="aws-info">
+    <div class="aws-info-title">AWS 検出情報</div>
+    <div class="aws-row"><span>Account ID</span><span class="aws-val" id="aws-account-id">-</span></div>
+    <div class="aws-row"><span>Role Name</span><span class="aws-val" id="aws-role-name">-</span></div>
+  </div>
 
   <button class="btn-settings" id="btn-settings">
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none">

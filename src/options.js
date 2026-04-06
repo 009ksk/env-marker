@@ -103,11 +103,12 @@ function updateRuleCount() {
 // ── Match Types ──
 
 const MATCH_TYPES = {
-  URL_DOMAIN:   { label: "ドメイン一致",       badge: "Domain",  placeholder: "例: prod.example.com" },
-  URL_PREFIX:   { label: "前方一致",           badge: "Prefix",  placeholder: "例: https://prod.example.com/admin" },
-  URL_CONTAINS: { label: "部分一致",           badge: "Contains", placeholder: "例: example.com" },
-  URL_REGEX:    { label: "正規表現",           badge: "Regex",   placeholder: "例: https?://prod\\.example\\.com/.*" },
-  AWS_ACCOUNT:  { label: "AWSアカウントID",    badge: "AWS",     placeholder: "例: 123456789012" },
+  URL_DOMAIN:      { label: "ドメイン一致",           badge: "Domain",   placeholder: "例: prod.example.com" },
+  URL_PREFIX:      { label: "前方一致",               badge: "Prefix",   placeholder: "例: https://prod.example.com/admin" },
+  URL_CONTAINS:    { label: "部分一致",               badge: "Contains", placeholder: "例: example.com" },
+  URL_REGEX:       { label: "正規表現",               badge: "Regex",    placeholder: "例: https?://prod\\.example\\.com/.*" },
+  AWS_ACCOUNT:     { label: "AWSアカウントID",        badge: "AWS",      placeholder: "例: 123456789012" },
+  AWS_ACCOUNT_ROLE:{ label: "AWSアカウント＋ロール",  badge: "AWS+Role", placeholder: "例: 123456789012" },
 };
 
 function createDefaultRule() {
@@ -116,6 +117,7 @@ function createDefaultRule() {
     label: "",
     matchType: userDefaults.matchType,
     matchValue: "",
+    matchRole: "",
     bgColor: userDefaults.bgColor,
     textColor: autoTextColor(userDefaults.bgColor),
     fontSize: userDefaults.fontSize,
@@ -310,6 +312,11 @@ function createRuleCard(rule, index) {
           <input type="text" data-field="matchValue" value="${escapeAttr(rule.matchValue)}"
             placeholder="${escapeAttr(mt.placeholder)}">
         </div>
+        <div class="field full-width match-role-field" style="display:${rule.matchType === "AWS_ACCOUNT_ROLE" ? "block" : "none"}">
+          <label>ロール名（部分一致）</label>
+          <input type="text" data-field="matchRole" value="${escapeAttr(rule.matchRole || "")}"
+            placeholder="例: stgRole">
+        </div>
         <div class="field full-width">
           <label>背景色</label>
           <div class="color-presets"></div>
@@ -435,6 +442,7 @@ function createRuleCard(rule, index) {
         const info = MATCH_TYPES[value] || MATCH_TYPES.URL_DOMAIN;
         card.querySelector(".match-badge").textContent = info.badge;
         card.querySelector('[data-field="matchValue"]').placeholder = info.placeholder;
+        card.querySelector(".match-role-field").style.display = value === "AWS_ACCOUNT_ROLE" ? "block" : "none";
       }
     });
   });

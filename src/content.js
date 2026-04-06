@@ -49,6 +49,69 @@
     return null;
   }
 
+  // ── AWS Role Name Extraction ──
+
+  function extractAwsRoleName() {
+    // Method 1: Top-right account/role button text
+    // AWS console shows "RoleName / AccountId" or "UserName @ AccountAlias"
+    const navSelectors = [
+      '[data-testid="awsc-nav-account-menu-button"]',
+      '[data-testid="more-menu__awsc-nav-account-menu-button"]',
+      '[data-testid="aws-my-account-details"]',
+      '[data-testid="account-detail-menu"]',
+      "#nav-usernameMenu",
+    ];
+
+    for (const sel of navSelectors) {
+      const el = document.querySelector(sel);
+      if (!el) continue;
+      const text = el.textContent.trim().replace(/\s+/g, " ");
+
+      // "AWSorg NAME (1234-5678-9012)RoleName/user@email" → "RoleName"
+      const afterParenMatch = text.match(/\(\d{4}-?\d{4}-?\d{4}\)\s*([A-Za-z0-9_-]+)/);
+      if (afterParenMatch) return afterParenMatch[1];
+
+      // "RoleName/user@email" or "RoleName / AccountId"
+      const slashMatch = text.match(/([A-Za-z0-9_-]+)\s*\//);
+      if (slashMatch) return slashMatch[1];
+
+      // "RoleName @ AccountAlias"
+      const atMatch = text.match(/([A-Za-z0-9_-]+)\s*@/);
+      if (atMatch) return atMatch[1];
+
+      // ARN in text: "role/SomeRoleName"
+      const arnMatch = text.match(/role\/([^\s,/]+)/);
+      if (arnMatch) return arnMatch[1];
+    }
+
+    // Method 2: Switch Role display name banner
+    const switchRoleBanner = document.querySelector('[data-testid="awsc-switch-role-display-name"]');
+    if (switchRoleBanner) {
+      const name = switchRoleBanner.textContent.trim();
+      if (name) return name;
+    }
+
+    // Method 3: Org/account display area (top-right shows org name + role)
+    // e.g. "AWsOrg TOMIGAYA-PRD (3123-2809-6018)"
+    const allButtons = document.querySelectorAll("button, [role='button'], span[class*='nav']");
+    for (const el of allButtons) {
+      const text = el.textContent.trim();
+      const arnInEl = text.match(/role\/([^\s,/)"]+)/);
+      if (arnInEl) return arnInEl[1];
+    }
+
+    // Method 4: Check URL for role hints
+    const urlMatch = location.href.match(/[?&]roleName=([^&]+)/);
+    if (urlMatch) return decodeURIComponent(urlMatch[1]);
+
+    // Method 5: Search for role ARN in page text
+    const body = document.body?.innerText || "";
+    const arnPattern = body.match(/arn:aws[^:]*:iam::\d{12}:role\/([^\s,\]"]+)/);
+    if (arnPattern) return arnPattern[1];
+
+    return null;
+  }
+
   // ── Matching ──
 
   function findMatchingRules(rules) {
@@ -60,8 +123,10 @@
       location.hostname.endsWith(".amazonaws.com");
 
     let awsAccountId = null;
+    let awsRoleName = null;
     if (isAwsConsole) {
       awsAccountId = extractAwsAccountId();
+      awsRoleName = extractAwsRoleName();
     }
 
     for (const rule of rules) {
@@ -103,6 +168,16 @@
             matched.push(rule);
           }
           break;
+
+        case "AWS_ACCOUNT_ROLE": {
+          const roleVal = (rule.matchRole || "").trim();
+          if (awsAccountId && val === awsAccountId && roleVal && awsRoleName) {
+            if (awsRoleName.includes(roleVal)) {
+              matched.push(rule);
+            }
+          }
+          break;
+        }
       }
     }
 
@@ -327,6 +402,20 @@
     if (changes.rules) {
       removeAllWidgets();
       evaluate();
+    }
+  });
+
+  // Respond to popup requests for AWS detection info
+  chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (msg.type === "getAwsInfo") {
+      const isAws =
+        location.hostname.endsWith(".aws.amazon.com") ||
+        location.hostname.endsWith(".amazonaws.com");
+      sendResponse({
+        isAws,
+        accountId: isAws ? extractAwsAccountId() : null,
+        roleName: isAws ? extractAwsRoleName() : null,
+      });
     }
   });
 
