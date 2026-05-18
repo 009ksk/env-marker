@@ -200,6 +200,24 @@
     });
   }
 
+  // ── Keep widget inside the visible viewport ──
+
+  function clampWidget(host) {
+    const rect = host.getBoundingClientRect();
+    const maxX = Math.max(0, window.innerWidth - rect.width);
+    const maxY = Math.max(0, window.innerHeight - rect.height);
+    const x = Math.min(Math.max(0, host.offsetLeft), maxX);
+    const y = Math.min(Math.max(0, host.offsetTop), maxY);
+    host.style.left = x + "px";
+    host.style.top = y + "px";
+  }
+
+  function clampAllWidgets() {
+    for (const [, host] of activeWidgets) {
+      clampWidget(host);
+    }
+  }
+
   // ── Auto Text Color ──
 
   function autoTextColor(bgHex) {
@@ -241,10 +259,15 @@
         all: initial;
       }
       .env-marker-widget {
+        box-sizing: border-box;
+        width: max-content;
+        max-width: calc(100vw - 16px);
         border-radius: 6px;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         font-weight: bold;
-        white-space: nowrap;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        word-break: break-word;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
         line-height: 1.4;
         background-color: ${rule.bgColor};
@@ -300,6 +323,12 @@
     });
 
     document.body.appendChild(host);
+
+    // Ensure the widget starts within the visible viewport, even when the
+    // saved position came from a larger window or the label wrapped.
+    clampWidget(host);
+    requestAnimationFrame(() => clampWidget(host));
+
     return host;
   }
 
@@ -396,6 +425,13 @@
   };
 
   window.addEventListener("popstate", debouncedEvaluate);
+
+  // Re-clamp widgets into view whenever the window/viewport changes size.
+  let resizeRaf = null;
+  window.addEventListener("resize", () => {
+    if (resizeRaf) cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(clampAllWidgets);
+  });
 
   // Listen for storage changes (settings updated from options page)
   chrome.storage.onChanged.addListener((changes) => {
